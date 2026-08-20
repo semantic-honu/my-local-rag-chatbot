@@ -1,0 +1,57 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    entrypoint: /bin/sh
+    command:
+      - "-c"
+      - |
+        ollama serve &
+        echo "Waiting for Ollama..."
+        until ollama list > /dev/null 2>&1; do sleep 2; done
+        echo "Pulling models..."
+        ollama pull qwen2.5:3b
+        ollama pull bge-m3
+        wait
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list | grep -q 'qwen2.5:3b' && ollama list | grep -q 'bge-m3'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: "no"
+
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - chromadb-data:/chroma/data
+    restart: "no"
+
+  rag-app:
+      build: .
+      working_dir: /app
+      volumes:
+        - .:/app
+      depends_on:
+        ollama:
+          condition: service_healthy
+        chromadb:
+          condition: service_started
+      environment:
+        - OLLAMA_HOST=http://ollama:11434
+      stdin_open: true
+      tty: true
+      command: >
+        bash -c "
+          touch rag_debug.log &&
+          python src/load_data.py &&
+          tail -f /dev/null
+        "
+        
+volumes:
+  ollama-data:
+  chromadb-data:

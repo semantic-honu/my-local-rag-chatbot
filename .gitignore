@@ -82,13 +82,14 @@ ENV/
 .vscode/
 *.iml
 
+# OS-specific files
+.DS_Store
+Thumbs.db
+
 # Project-specific ignores
 chroma_db/
 ollama-data/
 chromadb-data/
 documents/*
 !documents/.gitkeep
-
-# OS-specific files
-.DS_Store
-Thumbs.db
+bm25_retriever.pkl
